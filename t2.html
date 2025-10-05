@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>محاسبه درصد ماه و سال (شمسی و میلادی)</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      direction: rtl;
+      text-align: center;
+      margin-top: 50px;
+      background: #f7f7f7;
+    }
+    .box {
+      display: inline-block;
+      border: 1px solid #ccc;
+      padding: 20px 40px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px #ddd;
+      background: white;
+    }
+    h2 { color: #333; }
+
+    .progress {
+      width: 250px;
+      height: 10px;
+      background: #eee;
+      border-radius: 5px;
+      overflow: hidden;
+      display: inline-block;
+      margin: 4px 0 10px 0;
+    }
+    .bar {
+      height: 100%;
+      background: linear-gradient(90deg, #4caf50, #81c784);
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>اطلاعات تاریخ امروز</h2>
+    <div id="info"></div>
+  </div>
+
+  <script>
+    // تبدیل تاریخ میلادی به شمسی
+    function gregorianToJalali(gy, gm, gd) {
+      const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+      let jy = (gy <= 1600) ? 0 : 979;
+      gy -= (gy <= 1600) ? 621 : 1600;
+      const gy2 = (gm > 2) ? (gy + 1) : gy;
+      let days = (365 * gy) + Math.floor((gy2 + 3) / 4)
+                - Math.floor((gy2 + 99) / 100)
+                + Math.floor((gy2 + 399) / 400)
+                - 80 + gd + g_d_m[gm - 1];
+      jy += 33 * Math.floor(days / 12053);
+      days %= 12053;
+      jy += 4 * Math.floor(days / 1461);
+      days %= 1461;
+      if (days > 365) {
+        jy += Math.floor((days - 1) / 365);
+        days = (days - 1) % 365;
+      }
+      const jm = (days < 186) ? 1 + Math.floor(days / 31)
+                              : 7 + Math.floor((days - 186) / 30);
+      const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
+      return [jy, jm, jd]; // 🔹 اینجا 1300 حذف شد
+    }
+
+    function daysInJalaliMonth(year, month) {
+      if (month <= 6) return 31;
+      if (month <= 11) return 30;
+      const mod = ((year - (year > 0 ? 474 : 473)) % 2820) + 474;
+      const leap = [1, 5, 9, 13, 17, 22, 26, 30].includes(mod % 33);
+      return leap ? 30 : 29;
+    }
+
+    function showDateInfo() {
+      const now = new Date();
+
+      // ===== میلادی =====
+      const gYear = now.getFullYear();
+      const gMonth = now.getMonth() + 1;
+      const gDay = now.getDate();
+      const gDaysInMonth = new Date(gYear, gMonth, 0).getDate();
+      const gDayOfYear = Math.floor((now - new Date(gYear, 0, 0)) / 86400000);
+      const gYearLength = isLeapYear(gYear) ? 366 : 365;
+      const gMonthPercent = ((gDay / gDaysInMonth) * 100).toFixed(1);
+      const gYearPercent = ((gDayOfYear / gYearLength) * 100).toFixed(1);
+      const gRemainingDays = gYearLength - gDayOfYear;
+
+      // ===== شمسی =====
+      let [jYear, jMonth, jDay] = gregorianToJalali(gYear, gMonth, gDay);
+     // jYear = jYear - 1300; // 🔹 فقط این خط اضافه شد
+
+      const jDaysInMonth = daysInJalaliMonth(jYear, jMonth);
+      let jDayOfYear = jDay;
+      for (let m = 1; m < jMonth; m++) jDayOfYear += daysInJalaliMonth(jYear, m);
+      const jMonthPercent = ((jDay / jDaysInMonth) * 100).toFixed(1);
+      const jYearLength = 365;
+      const jYearPercent = ((jDayOfYear / jYearLength) * 100).toFixed(1);
+      const jRemainingDays = jYearLength - jDayOfYear;
+
+      document.getElementById('info').innerHTML = `
+        <b>تاریخ میلادی:</b> ${gDay}/${gMonth}/${gYear}<br>
+        روز ${gDay} از ماه میلادی (${gMonthPercent}% سپری شده)<br>
+        <div class="progress"><div class="bar" style="width:${gMonthPercent}%;"></div></div><br>
+        روز ${gDayOfYear} از سال میلادی (${gYearPercent}% سپری شده)<br>
+        <div class="progress"><div class="bar" style="width:${gYearPercent}%;"></div></div><br>
+        <b>روزهای باقی‌مانده تا پایان سال میلادی:</b> ${gRemainingDays} روز<br><br>
+
+        <b>تاریخ شمسی:</b> ${jDay}/${jMonth}/${jYear}<br>
+        روز ${jDay} از ماه شمسی (${jMonthPercent}% سپری شده)<br>
+        <div class="progress"><div class="bar" style="width:${jMonthPercent}%;"></div></div><br>
+        روز ${jDayOfYear} از سال شمسی (${jYearPercent}% سپری شده)<br>
+        <div class="progress"><div class="bar" style="width:${jYearPercent}%;"></div></div><br>
+        <b>روزهای باقی‌مانده تا پایان سال شمسی:</b> ${jRemainingDays} روز
+      `;
+    }
+
+    function isLeapYear(y) {
+      return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+    }
+
+    showDateInfo();
+  </script>
+</body>
+</html>
